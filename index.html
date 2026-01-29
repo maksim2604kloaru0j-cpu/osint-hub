@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSINT PREMIUM HUB | maksim2604</title>
+    <style>
+        :root { --neon: #00f2ff; --bg: #020508; --glass: rgba(255,255,255,0.05); --border: rgba(255,255,255,0.1); }
+        body, html { margin: 0; padding: 0; height: 100vh; background: var(--bg); color: #fff; font-family: 'Segoe UI', sans-serif; overflow: hidden; user-select: none; }
+        
+        #illegal-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 99999; justify-content: center; align-items: center; text-align: center; color: #ff003c; }
+        #auth-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, #0a1118 0%, #020508 100%); display: flex; justify-content: center; align-items: center; z-index: 10000; }
+        .auth-card { background: var(--glass); padding: 40px; border-radius: 20px; border: 1px solid var(--border); backdrop-filter: blur(20px); text-align: center; width: 320px; box-shadow: 0 0 50px rgba(0,0,0,0.5); }
+        input { width: 100%; background: #000; border: 1px solid var(--border); padding: 12px; border-radius: 8px; color: var(--neon); text-align: center; outline: none; margin-bottom: 15px; box-sizing: border-box; }
+        .btn { background: var(--neon); color: #000; border: none; padding: 12px 30px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; transition: 0.3s; }
+        .btn:hover { box-shadow: 0 0 20px var(--neon); transform: scale(1.02); }
+
+        #app { display: none; height: 100vh; flex-direction: row; }
+        .sidebar { width: 260px; background: rgba(0,0,0,0.95); border-right: 1px solid var(--border); padding: 30px 20px; display: flex; flex-direction: column; }
+        .main { flex: 1; padding: 40px; overflow-y: auto; background: radial-gradient(circle at top right, #0a1929, transparent); }
+        .nav-item { padding: 12px; color: #888; cursor: pointer; border-radius: 8px; margin-bottom: 5px; }
+        .nav-item.active { background: var(--glass); color: var(--neon); border: 1px solid var(--border); }
+        .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 20px; }
+        .tool { background: var(--glass); border: 1px solid var(--border); padding: 15px; border-radius: 12px; cursor: pointer; text-align: center; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <div id="illegal-screen">
+        <div><h1>ACCESS DENIED</h1><p>ЛИЦЕНЗИЯ НЕ ПОДТВЕРЖДЕНА ДЛЯ ЭТОГО ДОМЕНА.</p></div>
+    </div>
+
+    <div id="auth-screen">
+        <div class="auth-card">
+            <h2 id="auth-title">РЕГИСТРАЦИЯ</h2>
+            <input type="text" id="user" placeholder="ЛОГИН">
+            <input type="password" id="pass" placeholder="ПАРОЛЬ">
+            <button class="btn" onclick="handleAuth()">ВОЙТИ В СИСТЕМУ</button>
+            <div onclick="toggleMode()" style="font-size: 11px; color: #666; cursor: pointer; margin-top: 15px;">Сменить режим (Вход/Регистрация)</div>
+        </div>
+    </div>
+
+    <div id="app">
+        <aside class="sidebar">
+            <div style="font-weight: bold; color: var(--neon); margin-bottom: 40px;">OSINT_CORE_PRO</div>
+            <div class="nav-item active" onclick="tab('d')">📊 Дашборд</div>
+            <div class="nav-item" onclick="tab('b')">🛠 База Инструментов</div>
+            <div id="ip-box" style="margin-top:auto; font-size: 10px; color: var(--neon); opacity: 0.5;">IP: LOADING...</div>
+        </aside>
+
+        <main class="main">
+            <section id="d">
+                <h1>> СИСТЕМА АКТИВНА</h1>
+                <div style="background: var(--glass); padding: 25px; border-radius: 15px; border: 1px solid var(--border);">
+                    <h3 id="user-welcome">Агент: Вход...</h3>
+                    <hr style="border: 0.5px solid var(--border); margin: 20px 0;">
+                    <h4>БЫСТРЫЙ СКАНЕР WHATSAPP</h4>
+                    <input type="text" id="wa-num" placeholder="79001234567" style="width: 250px;">
+                    <button class="btn" style="width: 250px;" onclick="checkWA()">ПРОВЕРИТЬ НОМЕР</button>
+                </div>
+            </section>
+
+            <section id="b" style="display:none">
+                <h2>OSINT DATABASE (100+)</h2>
+                <div class="tools-grid" id="tools-list"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // ЗАМЕНЕННЫЙ ДОМЕН ИЗ СКРИНШОТА
+        const MY_DOMAIN = "maksim2604kloaru0j-cpu.github.io"; 
+
+        (function() {
+            if (window.location.hostname !== MY_DOMAIN && window.location.hostname !== "localhost") {
+                document.getElementById('illegal-screen').style.display = 'flex';
+                document.getElementById('auth-screen').style.display = 'none';
+                window.stop();
+            }
+        })();
+
+        let isLogin = false;
+        function toggleMode() { isLogin = !isLogin; document.getElementById('auth-title').innerText = isLogin ? "ВХОД" : "РЕГИСТРАЦИЯ"; }
+
+        function handleAuth() {
+            const u = document.getElementById('user').value;
+            const p = document.getElementById('pass').value;
+            if(!u || !p) return alert("Заполни поля!");
+            if(isLogin) {
+                if(localStorage.getItem('pw_'+u) === p) { start(u); } else { alert("Ошибка!"); }
+            } else {
+                localStorage.setItem('pw_'+u, p);
+                start(u);
+            }
+        }
+
+        function start(name) {
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('app').style.display = 'flex';
+            document.getElementById('user-welcome').innerText = `Агент: ${name}`;
+            fetch('https://api.ipify.org?format=json').then(r => r.json()).then(d => { document.getElementById('ip-box').innerText = "SESSION_IP: " + d.ip; });
+            loadTools();
+        }
+
+        function checkWA() {
+            let num = document.getElementById('wa-num').value.replace(/\D/g,'');
+            if(num) window.open(`https://api.whatsapp.com/send?phone=${num}`, '_blank');
+        }
+
+        function loadTools() {
+            const tools = ["Sherlock", "PimEyes", "Epios", "IntelX", "Shodan", "Wayback", "VirusTotal", "HIBP", "LeakCheck", "Wigle", "FlightRadar", "WhoisXML", "SocialScan", "CheckUser", "Maigret", "TrueCaller"];
+            const list = document.getElementById('tools-list');
+            tools.forEach(t => {
+                const item = document.createElement('div');
+                item.className = 'tool';
+                item.innerText = t;
+                item.onclick = () => window.open(`https://google.com/search?q=OSINT+tool+${t}`, '_blank');
+                list.appendChild(item);
+            });
+        }
+
+        function tab(id) {
+            document.getElementById('d').style.display = id === 'd' ? 'block' : 'none';
+            document.getElementById('b').style.display = id === 'b' ? 'block' : 'none';
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+
+        // ЗАЩИТА
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.onkeydown = function(e) { if (e.keyCode == 123 || (e.ctrlKey && e.shiftKey && e.keyCode == 73)) return false; };
+        setInterval(function() { const s = new Date(); debugger; if (new Date() - s > 100) window.location.reload(); }, 100);
+    </script>
+</body>
+</html>
